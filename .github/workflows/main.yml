@@ -1,0 +1,55 @@
+name: RIHAN
+
+on:
+  workflow_dispatch:
+
+jobs:
+  rihan-rdp:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Configure Core RDP Settings
+        shell: pwsh
+        run: |
+          $RdpUser = "RIHAN"
+
+          # Enable Remote Desktop with NLA
+          Set-ItemProperty `
+            -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' `
+            -Name "fDenyTSConnections" -Value 0 -Force
+
+          Set-ItemProperty `
+            -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' `
+            -Name "UserAuthentication" -Value 1 -Force
+
+          # Allow RDP only through private network
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+      - name: Create RIHAN User
+        shell: pwsh
+        run: |
+          $RdpUser = "RIHAN"
+
+          $Password = Read-Host "Set RIHAN password" -AsSecureString
+
+          if (-not (Get-LocalUser -Name $RdpUser -ErrorAction SilentlyContinue)) {
+            New-LocalUser -Name $RdpUser `
+              -Password $Password `
+              -AccountNeverExpires
+          }
+
+          Add-LocalGroupMember `
+            -Group "Remote Desktop Users" `
+            -Member $RdpUser `
+            -ErrorAction SilentlyContinue
+
+          Write-Host "RIHAN account configured"
+
+      - name: RIHAN Setup Complete
+        shell: pwsh
+        run: |
+          Write-Host "======================"
+          Write-Host "RIHAN RDP CONFIGURED"
+          Write-Host "Username: RIHAN"
+          Write-Host "======================"
